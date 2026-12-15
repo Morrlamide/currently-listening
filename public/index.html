@@ -3,24 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Now Playing</title>
+<title>Currently listening</title>
+<meta name="description" content="The music and podcasts I'm playing right now, live from Spotify.">
+
+<!-- Link preview (X, WhatsApp, Slack, etc.) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Currently listening">
+<meta property="og:description" content="The music and podcasts I'm playing right now, live from Spotify.">
+<meta property="og:image" content="https://currently-listening.vercel.app/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Currently listening">
+<meta name="twitter:description" content="The music and podcasts I'm playing right now, live from Spotify.">
+<meta name="twitter:image" content="https://currently-listening.vercel.app/og-image.png">
+
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+  html, body { height: 100%; }
+  body { margin: 0; display: grid; place-items: center; overflow: hidden;
          background: #0e0e10; color: #f2f2f2; font-family: system-ui, sans-serif; }
-  .card { display: flex; gap: 16px; align-items: center; width: min(92vw, 420px);
-          padding: 16px; border-radius: 16px; background: #18181b;
+
+  /* Background: the current cover art, blurred, fading in slowly */
+  .bg { position: fixed; inset: -15%; background-size: cover; background-position: center;
+        filter: blur(70px) saturate(1.4); opacity: 0; transition: opacity 1.6s ease;
+        animation: drift 40s ease-in-out infinite alternate; z-index: 0; }
+  .bg.on { opacity: .38; }
+  @keyframes drift { from { transform: scale(1.05) translate(-2%, -1%); }
+                     to   { transform: scale(1.2)  translate(2%, 2%); } }
+
+  .card { position: relative; z-index: 1; display: flex; gap: 18px; align-items: center;
+          width: min(92vw, 440px); padding: 18px; border-radius: 18px;
+          background: rgba(24, 24, 27, .72); backdrop-filter: blur(14px);
           text-decoration: none; color: inherit; }
-  .cover { width: 88px; height: 88px; border-radius: 10px; background: #27272a;
+  .card:focus-visible { outline: 2px solid #1db954; outline-offset: 3px; }
+  .cover { width: 96px; height: 96px; border-radius: 10px; background: #27272a;
            object-fit: cover; flex: none; }
-  .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #1db954; }
+  .label { font-size: 13px; color: #1db954; }
   .label.idle { color: #a1a1aa; }
-  .title { font-weight: 600; margin: 4px 0 2px; overflow-wrap: anywhere; }
-  .sub { color: #a1a1aa; font-size: 14px; overflow-wrap: anywhere; }
+  .title { font-weight: 600; font-size: 18px; margin: 4px 0 2px; overflow-wrap: anywhere; }
+  .sub { color: #b4b4bc; font-size: 14px; overflow-wrap: anywhere; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg { animation: none; transition: none; }
+  }
 </style>
 </head>
 <body>
+<div class="bg" id="bg" aria-hidden="true"></div>
 <a class="card" id="card" target="_blank" rel="noopener">
   <img class="cover" id="cover" alt="">
   <div>
@@ -31,6 +60,21 @@
 </a>
 <script>
 const $ = (id) => document.getElementById(id);
+let lastImage = null;
+
+function setBackground(url) {
+  if (url === lastImage) return;
+  lastImage = url;
+  const bg = $("bg");
+  if (!url) { bg.classList.remove("on"); return; }
+  const img = new Image();
+  img.onload = () => {
+    if (url !== lastImage) return;
+    bg.style.backgroundImage = `url("${url}")`;
+    bg.classList.add("on");
+  };
+  img.src = url;
+}
 
 async function refresh() {
   if (document.hidden) return;
@@ -43,6 +87,7 @@ async function refresh() {
       $("sub").textContent = "";
       $("cover").removeAttribute("src");
       $("card").removeAttribute("href");
+      setBackground(null);
       return;
     }
     $("label").textContent = d.isPlaying
@@ -52,6 +97,7 @@ async function refresh() {
     $("title").textContent = d.title;
     $("sub").textContent = d.subtitle || "";
     if (d.image) $("cover").src = d.image; else $("cover").removeAttribute("src");
+    setBackground(d.image || null);
     if (d.url && d.url.startsWith("https://open.spotify.com/")) $("card").href = d.url;
     else $("card").removeAttribute("href");
   } catch (e) { /* keep the last view on a network hiccup */ }
@@ -59,6 +105,7 @@ async function refresh() {
 
 refresh();
 setInterval(refresh, 15000);
+document.addEventListener("visibilitychange", refresh);
 </script>
 </body>
 </html>
