@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Now Playing</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         background: #0e0e10; color: #f2f2f2; font-family: system-ui, sans-serif; }
+  .card { display: flex; gap: 16px; align-items: center; width: min(92vw, 420px);
+          padding: 16px; border-radius: 16px; background: #18181b;
+          text-decoration: none; color: inherit; }
+  .cover { width: 88px; height: 88px; border-radius: 10px; background: #27272a;
+           object-fit: cover; flex: none; }
+  .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #1db954; }
+  .label.idle { color: #a1a1aa; }
+  .title { font-weight: 600; margin: 4px 0 2px; overflow-wrap: anywhere; }
+  .sub { color: #a1a1aa; font-size: 14px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<a class="card" id="card" target="_blank" rel="noopener">
+  <img class="cover" id="cover" alt="">
+  <div>
+    <div class="label idle" id="label">Loading…</div>
+    <div class="title" id="title"></div>
+    <div class="sub" id="sub"></div>
+  </div>
+</a>
+<script>
+const $ = (id) => document.getElementById(id);
+
+async function refresh() {
+  if (document.hidden) return;
+  try {
+    const d = await (await fetch("/api/now-playing")).json();
+    if (!d.title) {
+      $("label").textContent = "Nothing to show yet";
+      $("label").className = "label idle";
+      $("title").textContent = "";
+      $("sub").textContent = "";
+      $("cover").removeAttribute("src");
+      $("card").removeAttribute("href");
+      return;
+    }
+    $("label").textContent = d.isPlaying
+      ? (d.type === "episode" ? "Listening to a podcast" : "Now playing")
+      : "Last played";
+    $("label").className = "label" + (d.isPlaying ? "" : " idle");
+    $("title").textContent = d.title;
+    $("sub").textContent = d.subtitle || "";
+    if (d.image) $("cover").src = d.image; else $("cover").removeAttribute("src");
+    if (d.url && d.url.startsWith("https://open.spotify.com/")) $("card").href = d.url;
+    else $("card").removeAttribute("href");
+  } catch (e) { /* keep the last view on a network hiccup */ }
+}
+
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>
