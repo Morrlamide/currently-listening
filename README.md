@@ -2,7 +2,7 @@
 
 A small public web page that shows the music or podcast episode I'm playing on Spotify right now. When nothing is playing, it shows the last track I played.
 
-**Live:** https://currently-listening.vercel.app
+**Live:** https://midelistens.vercel.app/
 
 ## How it works
 
